@@ -14,6 +14,7 @@ Tarayıcıda doğrudan çalışır ve GitHub Pages'te yayınlanmaya hazırdır.
 - Sonucu 🟩🟨⬛ emoji ızgarası olarak kopyalama (yayındayken site bağlantısıyla birlikte)
 - "Nasıl oynanır" penceresi ve onaylı yeni oyun butonu
 - Mobil uyumlu koyu tema
+- Geniş kelime dağarcığı: 1.076 cevap kelimesi ve toplam 5.281 geçerli tahmin
 
 ## Dosya Yapısı
 
@@ -79,13 +80,16 @@ Oyun göreli yol kullanmadığı için depo adı ne olursa olsun sorunsuz çalı
 
 Her şey `index.html` içindedir:
 
-- **Kelime listesi:** `ANSWERS` (gizli cevap olabilecek kelimeler) ve `EXTRA` (kabul edilen ek tahminler).
+- **Kelime listesi:** `ANSWERS` (gizli cevap olabilecek, sık kullanılan kelimeler) ve `EXTRA` (kabul edilen ek tahminler).
   Yeni kelime eklemek için listeye 5 harfli, küçük harfli bir kelime yazman yeterli.
+  Cevaplar TDK Güncel Türkçe Sözlük'te yer alan 5 harfli kelimeler arasından, sıklık listelerine göre özenle seçilmiştir;
+  argo, küfür ve uygunsuz kelimeler listeye alınmamıştır.
 - **Tema renkleri:** `<style>` içindeki `:root` değişkenleri (`--correct`, `--present`, `--absent`, `--bg` ...).
 - **Deneme sayısı:** `ROWS` sabiti (6 önerilir; tahta ve istatistikler buna göre çalışır).
 - **Klavye düzeni:** `KEY_ROWS` dizisi.
 
-Şu an listede 231 cevap kelimesi ve 225 ek geçerli tahmin olmak üzere toplam **456** kelime vardır.
+Şu an listede 1.076 cevap kelimesi ve 4.205 ek geçerli tahmin olmak üzere toplam **5.281** kelime vardır.
+Kelime listesi kaynakları: TDK Güncel Türkçe Sözlük derlemesi (`CanNuhlar/Turkce-Kelime-Listesi`) ve Türkçe sıklık listesi (`hermitdave/FrequencyWords`).
 
 ## Lisans
 
