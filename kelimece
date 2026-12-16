@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<meta name="description" content="Türkçe Wordle: 6 denemede 5 harfli gizli kelimeyi bul.">
+<meta property="og:title" content="Kelimece — Türkçe Kelime Oyunu">
+<meta property="og:description" content="6 denemede 5 harfli gizli Türkçe kelimeyi bul.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%232f9e44'/%3E%3Ctext x='32' y='46' font-family='Arial,Helvetica,sans-serif' font-size='40' font-weight='800' text-anchor='middle' fill='%23ffffff'%3EK%3C/text%3E%3C/svg%3E">
+<title>Kelimece — Türkçe Kelime Oyunu</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  :root{
+    --bg:#0d1117;
+    --panel:#161b22;
+    --line:#242b35;
+    --tile-line:#333c48;
+    --text:#e6edf3;
+    --muted:#8b949e;
+    --correct:#2f9e44;
+    --present:#d9a407;
+    --absent:#222831;
+    --key:#2a313c;
+    --tile:clamp(40px, min(13vw, 8.2vh), 60px);
+    --key-h:clamp(42px, 6.6vh, 54px);
+  }
+  body{
+    min-height:100dvh;
+    background:radial-gradient(1100px 560px at 50% -8%, #1c2634 0%, #0d1117 62%) fixed, var(--bg);
+    color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    display:flex;justify-content:center;
+    -webkit-tap-highlight-color:transparent;
+    overflow-x:hidden;
+    user-select:none;
+  }
+  .app{
+    width:100%;max-width:520px;min-height:100dvh;
+    display:flex;flex-direction:column;
+  }
+  header{
+    display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;
+    padding:12px 14px 10px;
+    border-bottom:1px solid var(--line);
+  }
+  .hgroup{display:flex;gap:8px;align-items:center}
+  .hgroup.left{justify-self:start}
+  .hgroup.right{justify-self:end}
+  .brand{display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.1}
+  .brand h1{
+    margin:0;font-size:clamp(19px,5.4vw,25px);font-weight:800;letter-spacing:.16em;
+    background:linear-gradient(180deg,#ffffff,#9db0c6);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .brand small{font-size:9px;letter-spacing:.24em;color:var(--muted);text-transform:uppercase}
+  .icon-btn{
+    width:38px;height:38px;flex:0 0 auto;border-radius:11px;
+    border:1px solid var(--line);background:var(--panel);color:var(--muted);
+    display:grid;place-items:center;cursor:pointer;padding:0;
+    transition:color .15s,border-color .15s,background .15s,transform .1s;
+    touch-action:manipulation;
+  }
+  .icon-btn:hover{color:var(--text);border-color:#3d4653;background:#1b2129}
+  .icon-btn:active{transform:scale(.94)}
+  .icon-btn svg{width:19px;height:19px;display:block}
+  main{flex:1;display:flex;align-items:center;justify-content:center;padding:6px 0}
+  .board{display:flex;flex-direction:column;gap:8px}
+  .row{display:grid;grid-template-columns:repeat(5,var(--tile));gap:8px;justify-content:center}
+  .tile{
+    width:var(--tile);height:var(--tile);
+    display:grid;place-items:center;
+    font-size:calc(var(--tile) * .46);
+    font-weight:800;line-height:1;
+    border:2px solid var(--tile-line);
+    border-radius:9px;
+    background:transparent;
+    color:var(--text);
+    transition:border-color .15s,background-color .1s,color .1s;
+    will-change:transform;
+  }
+  .tile.filled{border-color:#596575}
+  .tile.correct{background:var(--correct);border-color:var(--correct);color:#fff}
+  .tile.present{background:var(--present);border-color:var(--present);color:#10151c}
+  .tile.absent{background:var(--absent);border-color:var(--absent);color:#9aa4b2}
+  .tile.pop{animation:pop .12s ease-out}
+  .tile.flip{animation:flip .5s ease-in-out both}
+  .tile.win{animation:bounce .65s ease}
+  @keyframes pop{0%{transform:scale(.9)}55%{transform:scale(1.07)}100%{transform:scale(1)}}
+  @keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(-90deg)}100%{transform:rotateX(0)}}
+  @keyframes bounce{0%,100%{transform:translateY(0)}38%{transform:translateY(-16px)}62%{transform:translateY(3px)}}
+  @keyframes shake{
+    10%,90%{transform:translateX(-1px)}
+    20%,80%{transform:translateX(2px)}
+    30%,50%,70%{transform:translateX(-5px)}
+    40%,60%{transform:translateX(5px)}
+  }
+  .row.shake{animation:shake .5s ease}
+  .keyboard{display:flex;flex-direction:column;gap:6px;padding:8px 6px 14px}
+  .krow{display:flex;gap:5px;justify-content:center}
+  .key{
+    flex:1 1 0;min-width:0;max-width:48px;height:var(--key-h);
+    border:none;border-radius:7px;background:var(--key);color:var(--text);
+    font:inherit;font-size:clamp(12px,3.4vw,15px);font-weight:700;
+    display:grid;place-items:center;cursor:pointer;padding:0;
+    transition:background-color .18s,color .18s,transform .06s;
+    touch-action:manipulation;
+  }
+  .key.wide{flex:1.65 1 0;max-width:74px;font-size:11px;letter-spacing:.06em}
+  .key:hover{background:#333b47}
+  .key:active{transform:scale(.94)}
+  .key:focus-visible{outline:2px solid #4f8cff;outline-offset:1px}
+  .key.correct{background:var(--correct);color:#fff}
+  .key.present{background:var(--present);color:#10151c}
+  .key.absent{background:#191e26;color:#4f5866}
+  #toast{
+    position:fixed;top:70px;left:50%;z-index:60;
+    transform:translate(-50%,-10px);
+    background:#e6edf3;color:#0d1117;
+    padding:10px 16px;border-radius:9px;
+    font-size:14px;font-weight:700;
+    box-shadow:0 10px 30px rgba(0,0,0,.45);
+    opacity:0;pointer-events:none;
+    transition:opacity .18s,transform .18s;
+    max-width:88vw;text-align:center;
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  .overlay{
+    position:fixed;inset:0;z-index:80;
+    background:rgba(5,8,12,.72);
+    -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+    display:flex;align-items:center;justify-content:center;
+    padding:18px;
+    animation:fadeIn .18s ease;
+  }
+  .overlay.hidden{display:none}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  .sheet{
+    width:100%;max-width:390px;max-height:88dvh;overflow:auto;
+    background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    padding:22px 20px;text-align:center;
+    box-shadow:0 24px 60px rgba(0,0,0,.5);
+    animation:rise .22s cubic-bezier(.2,.9,.3,1.2);
+  }
+  @keyframes rise{from{transform:translateY(14px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+  .sheet h2{margin:0 0 4px;font-size:22px;letter-spacing:.01em}
+  .sheet .sub{margin:0 0 16px;color:var(--muted);font-size:14px}
+  .sheet .sub .answer{color:var(--present);letter-spacing:.1em;font-size:16px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 18px}
+  .stats div{background:#11161d;border:1px solid var(--line);border-radius:10px;padding:8px 4px}
+  .stats b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+  .stats span{display:block;font-size:10px;color:var(--muted);letter-spacing:.04em}
+  .dist{display:flex;flex-direction:column;gap:6px;margin:0 0 20px;text-align:left}
+  .dist-row{display:grid;grid-template-columns:14px 1fr 24px;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+  .dist-row .bar{height:18px;background:#11161d;border-radius:4px;overflow:hidden}
+  .dist-row .bar i{display:block;height:100%;width:0;background:var(--correct);border-radius:4px;transition:width .5s ease}
+  .dist-row b{text-align:right;color:var(--text);font-variant-numeric:tabular-nums}
+  .btn{
+    display:block;width:100%;border:none;border-radius:11px;padding:13px 16px;
+    font:inherit;font-weight:800;font-size:15px;cursor:pointer;
+    transition:filter .15s,transform .08s;touch-action:manipulation;
+  }
+  .btn:active{transform:scale(.98)}
+  .btn.primary{background:linear-gradient(180deg,#3fae55,#2f8f42);color:#fff}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.secondary{background:#222a34;color:var(--text);margin-top:9px;border:1px solid var(--line)}
+  .btn.secondary:hover{background:#2a333f}
+  .help{text-align:left;color:#c6d0dc;font-size:14px;line-height:1.55}
+  .help p{margin:0 0 12px}
+  .help b{color:#fff}
+  .demo{display:flex;gap:6px;margin:2px 0 10px}
+  .demo span{
+    width:34px;height:34px;border-radius:6px;display:grid;place-items:center;
+    font-weight:800;font-size:15px;color:#fff;border:2px solid var(--tile-line);
+  }
+  .demo .g{background:var(--correct);border-color:var(--correct)}
+  .demo .y{background:var(--present);border-color:var(--present);color:#10151c}
+  .demo .n{background:var(--absent);border-color:var(--absent);color:#8b949e}
+  .help .ex{display:block;margin-bottom:14px}
+  .help .ex .demo{margin:0 0 6px}
+  .help .ex p.t{font-size:13px;color:var(--muted);margin:0;line-height:1.5}
+  footer{text-align:center;font-size:11px;color:#5c6672;padding:0 0 8px;letter-spacing:.03em}
+  @media (max-width:380px){
+    .krow{gap:4px}
+    .key{font-size:11px}
+    .keyboard{padding:8px 4px 12px}
+    .sheet{padding:20px 16px}
+  }
+  @media (max-height:640px){
+    .brand small{display:none}
+    footer{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="hgroup left">
+      <button class="icon-btn" id="helpBtn" aria-label="Nasıl oynanır">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="9"></circle><path d="M9.2 9a2.9 2.9 0 1 1 4.1 2.6c-.9.5-1.3 1-1.3 2.1"></path><circle cx="12" cy="17.2" r=".9" fill="currentColor" stroke="none"></circle>
+        </svg>
+      </button>
+    </div>
+    <div class="brand">
+      <h1>KELİMECE</h1>
+      <small>Türkçe Kelime Oyunu</small>
+    </div>
+    <div class="hgroup right">
+      <button class="icon-btn" id="restartBtn" aria-label="Yeni oyun">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 11a8 8 0 1 0-2.3 6.4"></path><path d="M20 4v7h-7"></path>
+        </svg>
+      </button>
+      <button class="icon-btn" id="statsBtn" aria-label="İstatistikler">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M5 20V10"></path><path d="M12 20V4"></path><path d="M19 20v-6"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+  <main>
+    <div class="board" id="board" role="grid" aria-label="Tahmin tahtası"></div>
+  </main>
+  <div class="keyboard" id="keyboard" aria-label="Klavye"></div>
+  <footer>6 hakkın var · Her oyun rastgele bir kelime</footer>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div class="overlay hidden" id="overlay">
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+</div>
+<script>
+/* ===================== KELİME LİSTELERİ ===================== */
+const ANSWERS = `
+kitap kalem deniz bulut güneş çiçek orman duvar tavan perde yatak banyo salon bahçe
+kapak kilit dolap lamba silgi makas resim müzik şarkı gitar keman davul sahne bilet
+sıcak soğuk çamur nehir sahil dalga balık yılan tavuk horoz köpek aslan tilki ekmek
+biber soğan havuç marul şeker mısır ceviz badem armut kiraz çilek limon kavun reçel
+börek simit köfte çorba pilav kahve ayran meyve sebze yemek tatlı burun kulak yanak
+dudak boyun bilek karın bacak kemik beyin hasta nefes yirmi sıfır rakam daire çizgi
+nokta boyut geniş derin hızlı yavaş erken sabah akşam hafta bahar bugün yarın şimdi
+sonra zaman tarih yeşil siyah beyaz pembe altın gümüş bakır sevgi saygı barış savaş
+huzur mutlu üzgün korku hayal fikir bilgi sabır özlem yalan doğru özgür güven merak
+kader zafer karar seçim kural düzen sorun çözüm cevap neden sonuç sebep hedef proje
+görev sınıf sınav müdür sayfa satır cümle roman yazar dergi haber posta kargo paket
+çanta bavul valiz şapka kazak ceket palto çorap kemer kumaş pamuk araba metro vapur
+polis asker yolcu durak liman köprü tünel cadde sokak şehir sınır tatil çadır havuz
+ekran dosya robot motor kablo ampul video radyo havlu sabun tarak demir çelik tahta
+hayat yaşam doğum dünya evren roket denge konum yakın kenar yüzey parça bütün yarım
+fazla eksik temiz kirli ıslak kalın büyük küçük yaşlı güzel kuzey güney fırın kaşık
+çatal bıçak tabak tepsi maden kömür yakıt
+`.trim().split(/\s+/);
+
+const EXTRA = `
+çınar kavak söğüt taban sehpa avize fırça tuval türkü zurna kaval aktör ırmak köpük
+yosun midye serçe şahin karga hindi ördek turna katır koyun oğlak manda sıçan kirpi
+akrep sinek kabak kekik sumak nohut bakla yulaf susam vişne incir hurma tahin helva
+lokum kebap döner cacık humus turşu göğüs kalça topuk damar sinir hücre organ nezle
+virüs serum kırık nabız çarpı üçgen hacim alçak hafif öğlen devir bronz soluk canlı
+kavga gülüş keder şüphe inanç talih irade sorgu damga düğme keten dikiş beden kayık
+şoför bakan kilim macun küvet faraş leğen iplik kanca çekiç pense metre tamir tuğla
+beton kireç çakıl kazma kürek saban kütle duruş dönüş bayat nemli buruk iklim
+magma mazot rende masal çoban tarla tohum hasat tarım saman kümes bayır yamaç zirve
+kovuk kanat pençe semer kamçı kağnı teker çuval urgan halat düğüm sürgü teras duman
+kütük fener sayaç çeşme baraj kanal pınar gölet kamış gövde kabuk filiz budak petek
+kovan polen yonca çimen çayır hasır sepet testi güğüm cezve ibrik kepçe havan dibek
+pasta salep salça sirke irmik kinoa fidan gübre yağış kurak verim istek dilek kaygı
+coşku telaş panik rahat fakir gelir gider bütçe kredi banka kuruş fiyat değer şifre
+hesap bozuk insan birey teyze torun gelin damat düğün nişan yüzük konuk komşu ahbap
+yaren selam hoşça davet fıkra bebek çocuk karne bölüm zemin parke tablo saksı tıraş
+jilet allık
+`.trim().split(/\s+/);
+
+const VALID = new Set([...ANSWERS, ...EXTRA]);
+const LENGTH = 5;
+const ROWS = 6;
+const STORE_KEY = 'kelimece.stats.v1';
+const ALPHABET = 'abcçdefgğhıijklmnoöprsştuüvyz';
+const KEY_ROWS = [
+  ['e','r','t','y','u','ı','o','p','ğ','ü'],
+  ['a','s','d','f','g','h','j','k','l','ş','i'],
+  ['enter','z','c','v','b','n','m','ö','ç','back']
+];
+
+/* ===================== DURUM ===================== */
+const $ = (s) => document.querySelector(s);
+const boardEl = $('#board');
+const keyboardEl = $('#keyboard');
+const toastEl = $('#toast');
+const overlay = $('#overlay');
+const sheet = $('#sheet');
+
+let tiles = [];
+let grid = [];
+let row = 0;
+let answer = '';
+let gameOver = false;
+let busy = false;
+let guessHistory = [];
+let keyState = {};
+let keyEls = {};
+let toastTimer = 0;
+let stats = loadStats();
+
+const up = (s) => s.toLocaleUpperCase('tr-TR');
+const low = (s) => s.toLocaleLowerCase('tr-TR');
+
+/* ===================== KURULUM ===================== */
+function buildBoard() {
+  boardEl.innerHTML = '';
+  tiles = [];
+  for (let r = 0; r < ROWS; r++) {
+    const rowEl = document.createElement('div');
+    rowEl.className = 'row';
+    rowEl.setAttribute('role', 'row');
+    const rowTiles = [];
+    for (let c = 0; c < LENGTH; c++) {
+      const t = document.createElement('div');
+      t.className = 'tile';
+      t.setAttribute('role', 'gridcell');
+      t.setAttribute('aria-label', 'boş');
+      rowEl.appendChild(t);
+      rowTiles.push(t);
+    }
+    boardEl.appendChild(rowEl);
+    tiles.push(rowTiles);
+  }
+}
+
+function buildKeyboard() {
+  keyboardEl.innerHTML = '';
+  keyEls = {};
+  KEY_ROWS.forEach((keys) => {
+    const rowEl = document.createElement('div');
+    rowEl.className = 'krow';
+    keys.forEach((k) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'key';
+      b.dataset.key = k;
+      if (k === 'enter') {
+        b.classList.add('wide');
+        b.textContent = 'GİR';
+        b.setAttribute('aria-label', 'Tahmini gönder');
+      } else if (k === 'back') {
+        b.classList.add('wide');
+        b.textContent = '⌫';
+        b.setAttribute('aria-label', 'Harfi sil');
+      } else {
+        b.textContent = up(k);
+        b.setAttribute('aria-label', up(k));
+        keyEls[k] = b;
+      }
+      b.addEventListener('click', () => press(k));
+      rowEl.appendChild(b);
+    });
+    keyboardEl.appendChild(rowEl);
+  });
+}
+
+/* ===================== OYUN AKIŞI ===================== */
+function startGame() {
+  let next = answer;
+  while (next === answer && ANSWERS.length > 1) {
+    next = ANSWERS[Math.floor(Math.random() * ANSWERS.length)];
+  }
+  answer = next;
+
+  grid = Array.from({ length: ROWS }, () => []);
+  row = 0;
+  gameOver = false;
+  busy = false;
+  guessHistory = [];
+  keyState = {};
+
+  tiles.forEach((rowTiles) => {
+    rowTiles.forEach((t) => {
+      t.textContent = '';
+      t.className = 'tile';
+      t.setAttribute('aria-label', 'boş');
+    });
+  });
+  Object.keys(keyEls).forEach((k) => {
+    keyEls[k].classList.remove('correct', 'present', 'absent');
+  });
+  closeModal();
+}
+
+function press(k) {
+  if (k === 'enter') return submitGuess();
+  if (k === 'back') return backspace();
+  return typeLetter(k);
+}
+
+function typeLetter(ch) {
+  if (gameOver || busy) return;
+  if (grid[row].length >= LENGTH) return;
+  const col = grid[row].length;
+  const tile = tiles[row][col];
+  tile.textContent = up(ch);
+  tile.classList.add('filled', 'pop');
+  tile.setAttribute('aria-label', up(ch));
+  setTimeout(() => tile.classList.remove('pop'), 130);
+  grid[row].push(ch);
+}
+
+function backspace() {
+  if (gameOver || busy) return;
+  if (grid[row].length === 0) return;
+  grid[row].pop();
+  const tile = tiles[row][grid[row].length];
+  tile.textContent = '';
+  tile.className = 'tile';
+  tile.setAttribute('aria-label', 'boş');
+}
+
+function evaluate(guess, target) {
+  const res = new Array(LENGTH).fill('absent');
+  const counts = {};
+  for (let i = 0; i < LENGTH; i++) {
+    if (guess[i] !== target[i]) counts[target[i]] = (counts[target[i]] || 0) + 1;
+  }
+  for (let i = 0; i < LENGTH; i++) {
+    if (guess[i] === target[i]) res[i] = 'correct';
+  }
+  for (let i = 0; i < LENGTH; i++) {
+    if (res[i] === 'correct') continue;
+    const ch = guess[i];
+    if (counts[ch] > 0) {
+      res[i] = 'present';
+      counts[ch]--;
+    }
+  }
+  return res;
+}
+
+async function submitGuess() {
+  if (gameOver || busy) return;
+  const guess = grid[row].join('');
+  if (guess.length < LENGTH) {
+    toast('5 harfli bir kelime gir');
+    shakeRow(row);
+    return;
+  }
+  if (!VALID.has(guess)) {
+    toast('Bu kelime listede yok');
+    shakeRow(row);
+    return;
+  }
+
+  busy = true;
+  const res = evaluate(guess, answer);
+  guessHistory.push({ guess, res });
+
+  await revealRow(row, res);
+  res.forEach((state, i) => setKeyState(guess[i], state));
+
+  if (guess === answer) {
+    finishGame(true);
+  } else if (row === ROWS - 1) {
+    finishGame(false);
+  } else {
+    row++;
+  }
+  busy = false;
+}
+
+function revealRow(r, res) {
+  return new Promise((resolve) => {
+    const STEP = 240;
+    const DUR = 500;
+    tiles[r].forEach((tile, i) => {
+      setTimeout(() => tile.classList.add('flip'), i * STEP);
+      setTimeout(() => tile.classList.remove('flip'), i * STEP + 520);
+      setTimeout(() => {
+        tile.classList.add(res[i]);
+        tile.setAttribute('aria-label', res[i] === 'correct' ? 'doğru yerde' : res[i] === 'present' ? 'yanlış yerde' : 'yok');
+      }, i * STEP + 210);
+    });
+    setTimeout(resolve, (LENGTH - 1) * STEP + DUR + 20);
+  });
+}
+
+function setKeyState(ch, state) {
+  const cur = keyState[ch];
+  if (cur === 'correct') return;
+  if (cur === 'present' && state === 'absent') return;
+  keyState[ch] = state;
+  const el = keyEls[ch];
+  if (!el) return;
+  el.classList.remove('correct', 'present', 'absent');
+  el.classList.add(state);
+}
+
+function shakeRow(r) {
+  const el = tiles[r][0].parentElement;
+  el.classList.remove('shake');
+  void el.offsetWidth;
+  el.classList.add('shake');
+}
+
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1700);
+}
+
+/* ===================== BİTİŞ & İSTATİSTİK ===================== */
+function defaultStats() {
+  return { played: 0, wins: 0, streak: 0, maxStreak: 0, dist: [0, 0, 0, 0, 0, 0] };
+}
+
+function loadStats() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return defaultStats();
+    const s = JSON.parse(raw) || {};
+    const base = defaultStats();
+    return {
+      played: Number(s.played) || 0,
+      wins: Number(s.wins) || 0,
+      streak: Number(s.streak) || 0,
+      maxStreak: Number(s.maxStreak) || 0,
+      dist: base.dist.map((_, i) => Number(s.dist && s.dist[i]) || 0)
+    };
+  } catch (err) {
+    return defaultStats();
+  }
+}
+
+function saveStats() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(stats)); } catch (err) {}
+}
+
+function finishGame(won) {
+  gameOver = true;
+  if (won) {
+    tiles[row].forEach((t, i) => setTimeout(() => t.classList.add('win'), i * 90));
+  }
+  stats.played++;
+  if (won) {
+    stats.wins++;
+    stats.streak++;
+    stats.maxStreak = Math.max(stats.maxStreak, stats.streak);
+    stats.dist[row] = (stats.dist[row] || 0) + 1;
+  } else {
+    stats.streak = 0;
+  }
+  saveStats();
+  setTimeout(() => showResult(won), won ? 850 : 420);
+}
+
+function statsBlock() {
+  const rate = stats.played ? Math.round((stats.wins / stats.played) * 100) : 0;
+  const max = Math.max(1, ...stats.dist);
+  const dist = stats.dist.map((n, i) => `
+    <div class="dist-row">
+      <span>${i + 1}</span>
+      <div class="bar"><i style="width:${Math.round((n / max) * 100)}%"></i></div>
+      <b>${n}</b>
+    </div>`).join('');
+  return `
+    <div class="stats">
+      <div><b>${stats.played}</b><span>Oyun</span></div>
+      <div><b>${rate}%</b><span>Başarı</span></div>
+      <div><b>${stats.streak}</b><span>Seri</span></div>
+      <div><b>${stats.maxStreak}</b><span>En İyi</span></div>
+    </div>
+    <div class="dist">${dist}</div>`;
+}
+
+/* ===================== PENCERELER ===================== */
+function showModal(html) {
+  sheet.innerHTML = html;
+  overlay.classList.remove('hidden');
+  const btn = sheet.querySelector('button');
+  if (btn) btn.focus({ preventScroll: true });
+}
+
+function closeModal() {
+  overlay.classList.add('hidden');
+  sheet.innerHTML = '';
+}
+
+function showResult(won) {
+  const tries = row + 1;
+  const titles = ['Dahisin!', 'Muhteşem!', 'Harika!', 'Aferin!', 'İyi iş!', 'Kıl payı!'];
+  const title = won ? titles[Math.min(tries - 1, titles.length - 1)] : 'Olmadı!';
+  const sub = won
+    ? `${tries} denemede bildin.`
+    : `Doğru kelime: <b class="answer">${up(answer)}</b>`;
+  showModal(`
+    <h2>${title}</h2>
+    <p class="sub">${sub}</p>
+    ${statsBlock()}
+    <button class="btn primary" data-act="new">Yeni Oyun</button>
+    <button class="btn secondary" data-act="share">Sonucu Kopyala</button>
+  `);
+}
+
+function showHelp() {
+  showModal(`
+    <h2>Nasıl Oynanır?</h2>
+    <p class="sub">6 denemede 5 harfli gizli kelimeyi bul.</p>
+    <div class="help">
+      <p>Her satıra 5 harfli geçerli bir Türkçe kelime yaz ve <b>GİR</b> ile onayla. Renkler harflerin durumunu söyler:</p>
+      <div class="ex">
+        <div class="demo"><span class="g">K</span><span class="y">A</span><span class="n">L</span><span class="n">E</span><span class="n">M</span></div>
+        <p class="t"><b>K</b> doğru harf, doğru yerde. <b>A</b> kelimede var ama yanlış yerde.</p>
+      </div>
+      <div class="ex">
+        <div class="demo"><span class="n">Ç</span><span class="n">O</span><span class="n">R</span><span class="n">B</span><span class="n">A</span></div>
+        <p class="t">Gri harfler kelimede hiç yok.</p>
+      </div>
+      <p style="color:#8b949e;font-size:13px">İpucu: Aynı harften birden fazla varsa renkler kalan harf sayısına göre hesaplanır. Klavyenizden de yazabilirsin.</p>
+    </div>
+    <button class="btn primary" data-act="close">Anladım</button>
+  `);
+}
+
+function showStats() {
+  const empty = stats.played === 0;
+  showModal(`
+    <h2>İstatistikler</h2>
+    <p class="sub">${empty ? 'Henüz oyun oynamadın.' : 'Şimdiye kadarki performansın.'}</p>
+    ${statsBlock()}
+    <button class="btn primary" data-act="close">Kapat</button>
+  `);
+}
+
+function requestNewGame() {
+  if (!gameOver && guessHistory.length > 0) {
+    showModal(`
+      <h2>Yeni oyun?</h2>
+      <p class="sub">Bu turdaki tahminlerin silinecek.</p>
+      <button class="btn primary" data-act="new">Evet, başlat</button>
+      <button class="btn secondary" data-act="close">Vazgeç</button>
+    `);
+  } else {
+    startGame();
+  }
+}
+
+/* ===================== PAYLAŞ ===================== */
+function buildShareText() {
+  const won = guessHistory.length > 0 && guessHistory[guessHistory.length - 1].guess === answer;
+  const head = won ? `Kelimece ${guessHistory.length}/6` : 'Kelimece X/6';
+  const body = guessHistory.map((h) => h.res
+    .map((s) => (s === 'correct' ? '🟩' : s === 'present' ? '🟨' : '⬛'))
+    .join('')).join('\n');
+  const online = location.protocol === 'http:' || location.protocol === 'https:';
+  const url = online ? `\n${location.origin}${location.pathname}` : '';
+  return `${head}\n${body}${url}`;
+}
+
+async function copyResult() {
+  const text = buildShareText();
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('Sonuç kopyalandı');
+  } catch (err) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+    ta.remove();
+    toast(ok ? 'Sonuç kopyalandı' : 'Kopyalanamadı');
+  }
+}
+
+/* ===================== OLAYLAR ===================== */
+sheet.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const act = btn.dataset.act;
+  if (act === 'new') startGame();
+  else if (act === 'close') closeModal();
+  else if (act === 'share') copyResult();
+});
+
+overlay.addEventListener('click', (e) => {
+  if (e.target === overlay) closeModal();
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'Escape') { closeModal(); return; }
+  if (!overlay.classList.contains('hidden')) return;
+  if (e.key === 'Enter') { e.preventDefault(); submitGuess(); return; }
+  if (e.key === 'Backspace') { e.preventDefault(); backspace(); return; }
+  if (e.key.length === 1) {
+    const ch = low(e.key);
+    if (ALPHABET.includes(ch)) {
+      e.preventDefault();
+      typeLetter(ch);
+    }
+  }
+});
+
+document.getElementById('helpBtn').addEventListener('click', showHelp);
+document.getElementById('statsBtn').addEventListener('click', showStats);
+document.getElementById('restartBtn').addEventListener('click', requestNewGame);
+
+/* ===================== BAŞLAT ===================== */
+buildBoard();
+buildKeyboard();
+startGame();
+</script>
+</body>
+</html>
